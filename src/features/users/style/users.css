@@ -1,0 +1,48 @@
+/* @import "tailwindcss"; */
+:root {
+  --background: #f1f5f9;
+  --text: #0f172a;
+  --text-secondary: #51637a;
+  --card: #ffffff;
+  --cyan: #17b6d4;
+  --table-header: #f1f5f9;
+  --input: #f8fafc;
+
+  --edit: #4a81f4;
+  --role: #18ba83;
+  --delete: #ee484d;
+  --admin-bg: #251846;
+  --admin-text: #ad7cf8;
+  --user-bg: #0b840d;
+  --user-text: #75f577;
+}
+
+.dark {
+  --background: #020617;
+  --text: #d8e3e6;
+  --text-secondary: #51637a;
+  --card: #0f172a;
+  --cyan: #17b6d4;
+  --table-header: #1e293b;
+  --input: #1e293b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-secondary);
+
+  --color-card: var(--card);
+  --color-cyan: var(--cyan);
+  --color-table-header: var(--table-header);
+  --color-input: var(--input);
+
+  --color-edit: var(--edit);
+  --color-role: var(--role);
+  --color-delete: var(--delete);
+
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-text: var(--admin-text);
+  --color-user-bg: var(--user-bg);
+  --color-user-text: var(--user-text);
+}

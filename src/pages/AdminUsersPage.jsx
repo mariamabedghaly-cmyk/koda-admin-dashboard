@@ -1,7 +1,9 @@
+import UsersScreen from "../features/users/screens/Users.Screen";
+
 export default function AdminUsersPage() {
   return (
-    <div className="p-8">
-      <h2 className="text-2xl font-bold">Users Management</h2>
-    </div>
+    <>
+    <UsersScreen/>
+    </>
   );
 }
