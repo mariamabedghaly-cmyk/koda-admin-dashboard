@@ -1,0 +1,95 @@
+import { CheckCircle2, Pen, ShieldCheckIcon, XIcon, Trash } from "lucide-react";
+import { useEffect, useState } from "react";
+
+export default function UsersTabel({ users, search }) {
+  const [usersShown, setUsersShown] = useState(users);
+
+  useEffect(() => {
+    if (!users) return;
+
+    const result = search.trim()
+      ? users?.filter((e) =>
+          e.username.toLowerCase().includes(search.trim().toLowerCase()),
+        )
+      : users;
+
+    setUsersShown(result);
+  }, [users,search]);
+
+  if (!users) {
+    return null;
+  }
+
+  if (usersShown?.length === 0) {
+    return (
+      <h2 className="text-2xl text-center font-bold text-text">Not Found</h2>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto w-full">
+      <table className="w-full rounded-2xl overflow-hidden shadow-2xl">
+        <thead className="bg-table-header *:p-4 *:text-sm rounded-xl">
+          <th className="text-text/80 text-start">User</th>
+          <th className="text-text/80 text-start">Role</th>
+          <th className="text-text/80 text-start">Verified</th>
+          <th className="text-text/80 text-start">Actions</th>
+        </thead>
+        <tbody className="*:p-4">
+          {usersShown?.map((e) => (
+            <tr className="*:p-4 *:bg-card">
+              {/* Name */}
+              <td>
+                <div className="flex gap-4 items-center">
+                  <div className="image size-12 rounded-full overflow-hidden">
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+                      alt={e.username}
+                    />
+                  </div>
+                  <div>
+                    <h3 className="text-text font-semibold text-sm">
+                      {e.username}
+                    </h3>
+                    <span className="text-text-secondary text-xs">
+                      {e.email}
+                    </span>
+                  </div>
+                </div>
+              </td>
+              {/* Role */}
+              <td>
+                <div
+                  className={`px-4 rounded-xl w-fit ${e.role === "admin" ? "bg-admin-bg text-admin-text" : "bg-user-bg text-user-text"}`}
+                >
+                  {e.role}
+                </div>
+              </td>
+              <td>
+                <div
+                  className={`px-4 rounded-xl w-fit flex gap-2 ${e.isVerified ? "text-green-600" : "text-red-500"}`}
+                >
+                  {e.isVerified ? <CheckCircle2 /> : <XIcon />}{" "}
+                  {e.isVerified ? "Verified" : "No"}
+                </div>
+              </td>
+              <td>
+                <div className="actions flex gap-2">
+                  <button className="size-8 flex items-center justify-center bg-edit text-white rounded-xl">
+                    <Pen size={18} />
+                  </button>
+                  <button className="size-8 flex items-center justify-center bg-role text-white rounded-xl">
+                    <ShieldCheckIcon size={18} />
+                  </button>
+                  <button className="size-8 flex items-center justify-center bg-delete text-white rounded-xl">
+                    <Trash size={18} />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
