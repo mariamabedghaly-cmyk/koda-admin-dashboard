@@ -1,13 +1,7 @@
-<<<<<<< HEAD
-/* @import "tailwindcss"; */
-:root {
-  --background: #f1f5f9;
-=======
 @import "tailwindcss";
 
 :root {
   --background: #eff3f7;
->>>>>>> develop
   --text: #0f172a;
   --text-secondary: #51637a;
   --card: #ffffff;
@@ -18,32 +12,14 @@
   --edit: #4a81f4;
   --role: #18ba83;
   --delete: #ee484d;
-<<<<<<< HEAD
-  --admin-bg: #251846;
-  --admin-text: #ad7cf8;
-  --user-bg: #0b840d;
-  --user-text: #75f577;
-=======
   --admin-bg: #f3e8ff;
   --admin-text: #a422ce;
   --user-bg: #cffafe;
   --user-text: #4cacce;
->>>>>>> develop
 }
 
 .dark {
   --background: #020617;
-<<<<<<< HEAD
-  --text: #d8e3e6;
-  --text-secondary: #51637a;
-  --card: #0f172a;
-  --cyan: #17b6d4;
-  --table-header: #1e293b;
-  --input: #1e293b;
-}
-
-@theme inline {
-=======
   --text: #ffffff;
   --text-secondary: #8892a0;
   --card: #14171d;
@@ -57,7 +33,6 @@
 }
 
 @theme {
->>>>>>> develop
   --color-background: var(--background);
   --color-text: var(--text);
   --color-text-secondary: var(--text-secondary);
@@ -76,10 +51,7 @@
   --color-user-bg: var(--user-bg);
   --color-user-text: var(--user-text);
 }
-<<<<<<< HEAD
-=======
 
 .input {
   @apply w-full h-11 pl-10 pr-4 rounded-xl border border-text/15 bg-input text-text text-sm outline-none placeholder:text-text-secondary/60 focus:border-cyan focus:ring-4 focus:ring-cyan/10 transition-all;
 }
->>>>>>> develop

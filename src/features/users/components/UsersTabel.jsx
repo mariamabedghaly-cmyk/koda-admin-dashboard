@@ -14,7 +14,7 @@ export default function UsersTabel({ users, search }) {
       : users;
 
     setUsersShown(result);
-  }, [users,search]);
+  }, [users, search]);
 
   if (!users) {
     return null;
@@ -29,15 +29,17 @@ export default function UsersTabel({ users, search }) {
   return (
     <div className="overflow-x-auto w-full">
       <table className="w-full rounded-2xl overflow-hidden shadow-2xl">
-        <thead className="bg-table-header *:p-4 *:text-sm rounded-xl">
-          <th className="text-text/80 text-start">User</th>
-          <th className="text-text/80 text-start">Role</th>
-          <th className="text-text/80 text-start">Verified</th>
-          <th className="text-text/80 text-start">Actions</th>
+        <thead >
+          <tr className="bg-table-header *:p-4 *:text-sm rounded-xl">
+            <th className="text-text/80 text-start">User</th>
+            <th className="text-text/80 text-start">Role</th>
+            <th className="text-text/80 text-start">Verified</th>
+            <th className="text-text/80 text-start">Actions</th>
+          </tr>
         </thead>
         <tbody className="*:p-4">
           {usersShown?.map((e) => (
-            <tr className="*:p-4 *:bg-card">
+            <tr key={e.id} className="*:p-4 *:bg-card">
               {/* Name */}
               <td>
                 <div className="flex gap-4 items-center">

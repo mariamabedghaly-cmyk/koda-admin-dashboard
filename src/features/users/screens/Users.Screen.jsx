@@ -1,26 +1,3 @@
-import { useEffect } from "react";
-import useGetUsers from "../hooks/useGetUSers";
-import "../style/users.css";
-export default function UsersScreen() {
-  useEffect(() => {
-    async function fetchUsers() {
-      const getAllUsers = await useGetUsers();
-      console.log("DATA",getAllUsers);
-    }
-    fetchUsers();
-  }, []);
-
-  return (
-    <>
-      <div className="bg-background p-6 text-text">
-        <div className="bg-card p-4">
-          <p className="text-text-secondary text-2xl">Testing theme colors</p>
-        </div>
-      </div>
-    </>
-  );
-}
-
 import { useEffect, useState } from "react";
 import useGetUsers from "../hooks/useGetUSers";
 import "../style/users.css";
@@ -31,6 +8,7 @@ import useToggle from "../../../hooks/useToggle";
 import { Shield, UserCheck, Users } from "lucide-react";
 import UserCard from "../components/UserCard";
 import UsersTabel from "../components/UsersTabel";
+import { AnimatePresence, motion } from "motion/react";
 export default function UsersScreen() {
   const [allUsers, setAllUsers] = useState(null);
   useEffect(() => {
@@ -81,14 +59,25 @@ export default function UsersScreen() {
         </button>
         <ManageUsers search={search} setSearch={setSearch} toggle={toggle} />
 
-        {isOpen && <AddUser setIsopen={setIsopen} />}
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              initial={{ opacity: 0 ,y:-20}}
+              animate={{ opacity: 1 ,y:0}}
+              exit={{ opacity: 0 ,y:-30}}
+              transition={{ duration: 0.3 }}
+            >
+              <AddUser setIsopen={setIsopen} />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {cards.map((e, i) => (
             <UserCard key={i} card={e} />
           ))}
         </div>
-        <UsersTabel users={allUsers?.users} search={search}/>
+        <UsersTabel users={allUsers?.users} search={search} />
       </section>
     </>
   );

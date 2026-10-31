@@ -1,8 +1,27 @@
 import { UserPlus, X, LockKeyhole, Mail, Phone, User } from "lucide-react";
+import { useForm } from "react-hook-form";
+import schema from "../schema/schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import useAddUser from "../hooks/useAddUser";
 
 export default function AddUser({ setIsopen }) {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isLoading },
+  } = useForm({
+    resolver: zodResolver(schema),
+  });
+
+  const onSubmit = async (values) => {
+    const response = await useAddUser(values);
+    console.log(response);
+  };
   return (
-    <div className={`w-full rounded-xl border border-text/10 bg-card shadow-xl shadow-black/5 overflow-hidden`}>
+    <div
+      className={`w-full rounded-xl border border-text/10 bg-card shadow-xl shadow-black/5 overflow-hidden`}
+    >
       {/* Header */}
       <div className="flex items-center justify-between p-5 md:p-6 bg-cyan-50 dark:bg-cyan-800/20 border-b border-cyan/15">
         <div className="flex items-center gap-4">
@@ -30,7 +49,7 @@ export default function AddUser({ setIsopen }) {
 
       {/* Form */}
       <div className="p-5 md:p-7">
-        <form>
+        <form onSubmit={handleSubmit(onSubmit)}>
           <div className="flex flex-col md:flex-row gap-4 *:flex-1">
             {/* Username */}
             <div className="flex flex-col gap-2">
@@ -52,8 +71,14 @@ export default function AddUser({ setIsopen }) {
                   name="username"
                   placeholder="e.g. john_doe"
                   className="input"
+                  {...register("username")}
                 />
               </div>
+              {errors.username && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.username?.message}
+                </p>
+              )}
             </div>
 
             {/* Email */}
@@ -73,8 +98,14 @@ export default function AddUser({ setIsopen }) {
                   name="email"
                   placeholder="e.g. john@gmail.com"
                   className="input"
+                  {...register("email")}
                 />
               </div>
+              {errors.email && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.email?.message}
+                </p>
+              )}
             </div>
 
             {/* Password */}
@@ -97,8 +128,14 @@ export default function AddUser({ setIsopen }) {
                   name="password"
                   placeholder="Enter a secure password"
                   className="input"
+                  {...register("password")}
                 />
               </div>
+              {errors.password && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.password?.message}
+                </p>
+              )}
             </div>
 
             {/* Phone */}
@@ -118,8 +155,14 @@ export default function AddUser({ setIsopen }) {
                   name="phone"
                   placeholder="+20 115 6268 956"
                   className="input"
+                  {...register("phone")}
                 />
               </div>
+              {errors.phone && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.phone?.message}
+                </p>
+              )}
             </div>
           </div>
 
