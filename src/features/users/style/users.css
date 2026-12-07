@@ -18,7 +18,7 @@
   --user-text: #4cacce;
 }
 
-.dark {
+[data-theme="dark"] {
   --background: #020617;
   --text: #ffffff;
   --text-secondary: #8892a0;

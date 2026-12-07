@@ -39,7 +39,7 @@ export default function UsersTabel({
       title: "Are you sure?",
       text: "You won't be able to revert this!",
       icon: "warning",
-      theme: `${document.documentElement.classList.contains("dark") ? "dark" : "light"}`,
+      theme: `${document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"}`,
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
@@ -53,7 +53,7 @@ export default function UsersTabel({
             Swal.fire({
               title: "Deleted!",
               text: "Your file has been deleted.",
-              theme: `${document.documentElement.classList.contains("dark") ? "dark" : "light"}`,
+              theme: `${document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"}`,
               icon: "success",
             });
             toast.success(response?.data?.message);

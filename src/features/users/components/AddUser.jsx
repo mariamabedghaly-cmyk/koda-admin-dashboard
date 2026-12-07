@@ -46,7 +46,7 @@ export default function AddUser({ setIsopen, refetchUsers }) {
           </div>
 
           <div>
-            <h3 className="text-text font-bold">Create New User</h3>
+            <h3 className="text-black font-bold">Create New User</h3>
             <p className="text-text-secondary text-xs mt-1">
               Add a new member to your dashboard
             </p>

@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from "motion/react";
 import getAllUsers from "../services/getUsers";
 import { toast } from "react-toastify";
 import UpdateUserModal from "../components/UpdateUserModal";
+import { data } from "motion/react-client";
 export default function UsersScreen() {
   const [allUsers, setAllUsers] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -33,8 +34,9 @@ export default function UsersScreen() {
 
   useEffect(() => {
     fetchUsers();
+    document.documentElement.setAttribute("data-theme", window.localStorage.getItem("theme") || "light");
   }, []);
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(window.localStorage.getItem("theme") === "dark"? true : false);
   const { isOpen, setIsopen, toggle } = useToggle();
   const {
     isOpen: isUpdateOpen,
@@ -74,16 +76,8 @@ export default function UsersScreen() {
   }
   return (
     <>
-      <section className="p-4 border bg-background space-y-6">
-        <button
-          className="text-text bg-cyan font-bold rounded-xl p-4 cursor-pointer"
-          onClick={() => {
-            setIsDark(!isDark);
-            document.documentElement.classList.toggle("dark");
-          }}
-        >
-          {isDark ? "Light" : "Dark"}
-        </button>
+      <section className="bg-background space-y-6">
+        
         <ManageUsers search={search} setSearch={setSearch} toggle={toggle} />
 
         <AnimatePresence>
