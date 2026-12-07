@@ -6,7 +6,7 @@ import AdminOrdersPage from './pages/AdminOrdersPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import AdminCartsPage from './pages/AdminCartsPage';
 import AdminLoginPage from './pages/AdminLoginPage';
-import { ToastContainer } from 'react-toastify/unstyled';
+import { ToastContainer } from 'react-toastify';
 
 export default function App() {
   return (

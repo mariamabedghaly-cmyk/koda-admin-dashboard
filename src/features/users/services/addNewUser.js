@@ -1,7 +1,7 @@
 import axios from "axios";
-import { token } from "./useGetUSers";
+import { token } from "./getUsers";
 
-export default async function useAddUser(values) {
+export default async function addNewUser(values) {
   const request = await axios.request({
     method: "POST",
     url: "https://e-commerce-api-3wara.vercel.app/users/add",

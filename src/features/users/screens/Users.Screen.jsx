@@ -1,26 +1,46 @@
-import { useEffect, useState } from "react";
-import useGetUsers from "../hooks/useGetUSers";
+import { useCallback, useEffect, useState } from "react";
 import "../style/users.css";
-
 import ManageUsers from "../components/ManageUsers";
 import AddUser from "../components/AddUser";
 import useToggle from "../../../hooks/useToggle";
-import { Shield, UserCheck, Users } from "lucide-react";
+import { Loader2, Shield, UserCheck, Users } from "lucide-react";
 import UserCard from "../components/UserCard";
 import UsersTabel from "../components/UsersTabel";
 import { AnimatePresence, motion } from "motion/react";
+import getAllUsers from "../services/getUsers";
+import { toast } from "react-toastify";
+import UpdateUserModal from "../components/UpdateUserModal";
 export default function UsersScreen() {
   const [allUsers, setAllUsers] = useState(null);
-  useEffect(() => {
-    async function fetchUsers() {
-      const getAllUsers = await useGetUsers();
-      console.log("DATA", getAllUsers);
-      setAllUsers(getAllUsers);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const [search, setSearch] = useState("");
+  const [userId, setUserId] = useState(null);
+
+  const fetchUsers = async () => {
+    setIsLoading(true);
+    try {
+      const fetchUsers = await getAllUsers();
+      setAllUsers(fetchUsers);
+    } catch (error) {
+      toast.error(error.response?.data?.message, {
+        toastId: "fetch-users-error",
+      });
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  useEffect(() => {
     fetchUsers();
   }, []);
   const [isDark, setIsDark] = useState(false);
   const { isOpen, setIsopen, toggle } = useToggle();
+  const {
+    isOpen: isUpdateOpen,
+    setIsopen: setIsUpdateOpen,
+    toggle: toggleUpdate,
+  } = useToggle();
   const cards = [
     {
       title: "Total Users",
@@ -29,22 +49,29 @@ export default function UsersScreen() {
     },
     {
       title: "Admins",
-      count: allUsers?.users.filter((e) => e.role === "admin").length ?? 0,
+      count: allUsers?.users?.filter((e) => e.role === "admin").length ?? 0,
       Icon: Shield,
     },
     {
       title: "Customers",
-      count: allUsers?.users.filter((e) => e.role === "customer").length ?? 0,
+      count: allUsers?.users?.filter((e) => e.role === "customer").length ?? 0,
       Icon: Users,
     },
     {
       title: "Verified",
-      count: allUsers?.users.filter((e) => e.isVerified).length ?? 0,
+      count: allUsers?.users?.filter((e) => e.isVerified).length ?? 0,
       Icon: UserCheck,
     },
   ];
 
-  const [search, setSearch] = useState("");
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center gap-2 h-screen">
+        <h2 className="text-2xl">Loading</h2>
+        <Loader2 size={35} className="animate-spin" />
+      </div>
+    );
+  }
   return (
     <>
       <section className="p-4 border bg-background space-y-6">
@@ -62,12 +89,12 @@ export default function UsersScreen() {
         <AnimatePresence>
           {isOpen && (
             <motion.div
-              initial={{ opacity: 0 ,y:-20}}
-              animate={{ opacity: 1 ,y:0}}
-              exit={{ opacity: 0 ,y:-30}}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <AddUser setIsopen={setIsopen} />
+              <AddUser setIsopen={setIsopen} refetchUsers={fetchUsers} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -77,7 +104,20 @@ export default function UsersScreen() {
             <UserCard key={i} card={e} />
           ))}
         </div>
-        <UsersTabel users={allUsers?.users} search={search} />
+        <UsersTabel
+          users={allUsers?.users}
+          search={search}
+          toggleUpdate={toggleUpdate}
+          refetchUsers={fetchUsers}
+          setUserId={setUserId}
+        />
+        {isUpdateOpen && (
+          <UpdateUserModal
+            setIsUpdateOpen={setIsUpdateOpen}
+            userId={userId}
+            refetchUsers={fetchUsers}
+          />
+        )}
       </section>
     </>
   );

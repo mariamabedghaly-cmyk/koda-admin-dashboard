@@ -1,23 +1,38 @@
-import { UserPlus, X, LockKeyhole, Mail, Phone, User } from "lucide-react";
+import {
+  UserPlus,
+  X,
+  LockKeyhole,
+  Mail,
+  Phone,
+  User,
+  Loader2,
+} from "lucide-react";
 import { useForm } from "react-hook-form";
 import schema from "../schema/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import useAddUser from "../hooks/useAddUser";
+import { toast } from "react-toastify";   
+import addNewUser from "../services/addNewUser";
 
-export default function AddUser({ setIsopen }) {
+export default function AddUser({ setIsopen, refetchUsers }) {
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isLoading },
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
   });
 
   const onSubmit = async (values) => {
-    const response = await useAddUser(values);
-    console.log(response);
-    
+    const response = await addNewUser(values);
+    if (response?.data.success) {
+      reset();
+      toast.success(response?.data?.message);
+      setIsopen(false);
+      await refetchUsers();
+    } else {
+      toast.error(response?.data?.message || "Failed to add user");
+    }
   };
   return (
     <div
@@ -184,10 +199,17 @@ export default function AddUser({ setIsopen }) {
 
               <button
                 type="submit"
+                disabled={isSubmitting}
                 className="flex items-center justify-center gap-2 px-5 h-10 rounded-xl bg-cyan text-white text-sm font-semibold shadow-md shadow-cyan/20 hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer"
               >
-                <UserPlus size={17} />
-                Create User
+                {isSubmitting ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <>
+                    <UserPlus size={17} />
+                    Create User
+                  </>
+                )}
               </button>
             </div>
           </div>

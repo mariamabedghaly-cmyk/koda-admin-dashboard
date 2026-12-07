@@ -1,8 +1,26 @@
-import { CheckCircle2, Pen, ShieldCheckIcon, XIcon, Trash } from "lucide-react";
+import {
+  CheckCircle2,
+  Pen,
+  ShieldCheckIcon,
+  XIcon,
+  Trash,
+  Loader2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
+import deleteUser from "../services/deleteUser";
+import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 
-export default function UsersTabel({ users, search }) {
+export default function UsersTabel({
+  users,
+  search,
+  refetchUsers,
+  toggleUpdate,
+  setUserId,
+}) {
   const [usersShown, setUsersShown] = useState(users);
+
+  const [loadDeletedId, setLoadingDeletedId] = useState(null);
 
   useEffect(() => {
     if (!users) return;
@@ -16,20 +34,54 @@ export default function UsersTabel({ users, search }) {
     setUsersShown(result);
   }, [users, search]);
 
+  const handleDelete = async (id) => {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "You won't be able to revert this!",
+      icon: "warning",
+      theme: `${document.documentElement.classList.contains("dark") ? "dark" : "light"}`,
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes, delete it!",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const response = await deleteUser(id);
+        try {
+          setLoadingDeletedId(id);
+          if (response?.data.success) {
+            Swal.fire({
+              title: "Deleted!",
+              text: "Your file has been deleted.",
+              theme: `${document.documentElement.classList.contains("dark") ? "dark" : "light"}`,
+              icon: "success",
+            });
+            toast.success(response?.data?.message);
+            await refetchUsers();
+          }
+        } catch (error) {
+          toast.error(error.response.data.message);
+        } finally {
+          setLoadingDeletedId(null);
+        }
+      }
+    });
+  };
+
   if (!users) {
     return null;
   }
 
-  if (usersShown?.length === 0) {
+  if (!usersShown || usersShown?.length === 0) {
     return (
       <h2 className="text-2xl text-center font-bold text-text">Not Found</h2>
     );
   }
 
   return (
-    <div className="overflow-x-auto w-full">
-      <table className="w-full rounded-2xl overflow-hidden shadow-2xl">
-        <thead >
+    <div className="overflow-auto scrollbar-thin scrollbar-thumb-cyan max-h-200 w-full">
+      <table className="w-full rounded-2xl shadow-2xl">
+        <thead className="sticky top-0 z-10">
           <tr className="bg-table-header *:p-4 *:text-sm rounded-xl">
             <th className="text-text/80 text-start">User</th>
             <th className="text-text/80 text-start">Role</th>
@@ -39,7 +91,7 @@ export default function UsersTabel({ users, search }) {
         </thead>
         <tbody className="*:p-4">
           {usersShown?.map((e) => (
-            <tr key={e.id} className="*:p-4 *:bg-card">
+            <tr key={e._id} className="*:p-4 *:bg-card">
               {/* Name */}
               <td>
                 <div className="flex gap-4 items-center">
@@ -77,14 +129,28 @@ export default function UsersTabel({ users, search }) {
               </td>
               <td>
                 <div className="actions flex gap-2">
-                  <button className="size-8 flex items-center justify-center bg-edit text-white rounded-xl">
+                  <button
+                    onClick={() => {
+                      setUserId(e._id);
+                      toggleUpdate();
+                    }}
+                    className="size-8 flex items-center justify-center bg-edit text-white rounded-xl cursor-pointer"
+                  >
                     <Pen size={18} />
                   </button>
-                  <button className="size-8 flex items-center justify-center bg-role text-white rounded-xl">
+                  <button className="size-8 flex items-center justify-center bg-role text-white rounded-xl cursor-pointer">
                     <ShieldCheckIcon size={18} />
                   </button>
-                  <button className="size-8 flex items-center justify-center bg-delete text-white rounded-xl">
-                    <Trash size={18} />
+                  <button
+                    disabled={loadDeletedId === e._id}
+                    onClick={() => handleDelete(e._id)}
+                    className="size-8 flex items-center justify-center bg-delete text-white rounded-xl cursor-pointer"
+                  >
+                    {loadDeletedId === e._id ? (
+                      <Loader2 size={18} className="animate-spin" />
+                    ) : (
+                      <Trash size={18} />
+                    )}
                   </button>
                 </div>
               </td>
