@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary-50: #eef4ff;
+  --color-primary-100: #d9e5ff;
+  --color-primary-200: #bcd2ff;
+  --color-primary-300: #8eb5ff;
+  --color-primary-400: #598cff;
+  --color-primary-500: #3363ff;
+  --color-primary-600: #1d41f5;
+  --color-primary-700: #172ee1;
+  --color-primary-800: #1929b6;
+  --color-primary-900: #1b298f;
+}
+
 body {
   @apply antialiased font-sans transition-colors duration-200;
 }
