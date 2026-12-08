@@ -4,7 +4,15 @@ Welcome to the **Koda Store Admin Dashboard** repository! This project represent
 
 * **Repository:** [https://github.com/mariamabedghaly-cmyk/koda-admin-dashboard](https://github.com/mariamabedghaly-cmyk/koda-admin-dashboard)
 * **Team:** Member 1 (Team Leader) & Members 10 through 13
+* **Role:** Led and reviewed the team's work: set the stack and folder structure, wrote the task briefs in this README, and reviewed every pull request
 * **Tech Stack:** React 19, Vite, Tailwind CSS v4, React Router DOM v6, Axios, Lucide Icons (`lucide-react`), React Hook Form, Zod
+
+## What this project is
+
+The administrator control panel of the Koda Store e-commerce platform: products, orders, users and store analytics against a live REST API.
+
+This repository is also the working brief for the team that built it. The sections below are the task specifications each member worked from, and the contribution rules at the end describe the branch and pull-request flow we used: one feature branch per member, one pull request each, reviewed and merged into `develop` and then `main`.
+
 
 ## 📦 Standardized Team Libraries (Installed & Ready)
 
