@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import deleteUser from "../services/deleteUser";
+import changeUserRole from "../services/changeUserRole";
+import getAllUsers from "../services/getUsers";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 
@@ -21,6 +23,7 @@ export default function UsersTabel({
   const [usersShown, setUsersShown] = useState(users);
 
   const [loadDeletedId, setLoadingDeletedId] = useState(null);
+  const [roleUpdatingId, setRoleUpdatingId] = useState(null);
 
   useEffect(() => {
     if (!users) return;
@@ -66,6 +69,53 @@ export default function UsersTabel({
         }
       }
     });
+  };
+
+  const handleChangeRole = async (user) => {
+    const nextRole = user.role === "admin" ? "customer" : "admin";
+
+    const confirmation = await Swal.fire({
+      title: "Change role?",
+      text: `${user.username} will become ${nextRole}.`,
+      icon: "question",
+      theme: `${document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"}`,
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: `Make ${nextRole}`,
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
+    setRoleUpdatingId(user._id);
+
+    let apiMessage = "";
+
+    try {
+      const response = await changeUserRole(user._id, nextRole);
+      apiMessage = response?.data?.message || "";
+    } catch (error) {
+      apiMessage = error.response?.data?.message || "";
+    }
+
+    try {
+      const data = await getAllUsers();
+      const updated = data?.users?.find((e) => e._id === user._id);
+
+      if (updated?.role === nextRole) {
+        toast.success(`${user.username} is now ${nextRole}`);
+      } else {
+        toast.error(apiMessage || `The role of ${user.username} was not changed`);
+      }
+
+      await refetchUsers();
+    } catch (error) {
+      toast.error(apiMessage || "The role was not changed");
+    } finally {
+      setRoleUpdatingId(null);
+    }
   };
 
   if (!users) {
@@ -138,8 +188,17 @@ export default function UsersTabel({
                   >
                     <Pen size={18} />
                   </button>
-                  <button className="size-8 flex items-center justify-center bg-role text-white rounded-xl cursor-pointer">
-                    <ShieldCheckIcon size={18} />
+                  <button
+                    disabled={roleUpdatingId === e._id}
+                    onClick={() => handleChangeRole(e)}
+                    title={e.role === "admin" ? "Make customer" : "Make admin"}
+                    className="size-8 flex items-center justify-center bg-role text-white rounded-xl cursor-pointer"
+                  >
+                    {roleUpdatingId === e._id ? (
+                      <Loader2 size={18} className="animate-spin" />
+                    ) : (
+                      <ShieldCheckIcon size={18} />
+                    )}
                   </button>
                   <button
                     disabled={loadDeletedId === e._id}
