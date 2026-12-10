@@ -18,6 +18,7 @@ import {
 
 const API_URL = "https://e-commerce-api-3wara.vercel.app/products";
 const FALLBACK_IMG = "https://placehold.co/600x400/0f172a/38bdf8?text=No+Image";
+const MAX_IMAGES = 5;
 
 const productSchema = z.object({
   name: z.string().trim().min(2, "Product name is required (min 2 chars)"),
@@ -53,11 +54,19 @@ function extractImages(product) {
   if (!product) return [];
   if (Array.isArray(product.images) && product.images.length > 0) {
     return product.images
-      .map((img) => (typeof img === "string" ? img : img?.url || img?.secure_url))
-      .filter(Boolean);
+      .map((img, index) =>
+        typeof img === "string"
+          ? { key: `remote-${index}`, url: img, publicId: "" }
+          : {
+              key: `remote-${img?.public_id || index}`,
+              url: img?.url || img?.secure_url || "",
+              publicId: img?.public_id || "",
+            }
+      )
+      .filter((image) => image.url);
   }
   if (typeof product.image === "string" && product.image) {
-    return [product.image];
+    return [{ key: "single-image", url: product.image, publicId: "" }];
   }
   return [];
 }
@@ -79,8 +88,6 @@ export default function ProductModal({
     Array.isArray(product?.tags) ? product.tags : []
   );
   const [tagInput, setTagInput] = useState("");
-  const [imageUrlInput, setImageUrlInput] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
 
@@ -142,52 +149,23 @@ export default function ProductModal({
     setTags((prev) => prev.filter((t) => t !== tagToRemove));
   };
 
-  const handleFileUpload = async (e) => {
+  const handleFileUpload = (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-    const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-
-    if (!cloudName || !uploadPreset) {
-      setServerError(
-        "Cloudinary keys (VITE_CLOUDINARY_CLOUD_NAME & VITE_CLOUDINARY_UPLOAD_PRESET) are missing in .env — you can paste an image URL below instead."
-      );
-      return;
-    }
-
-    setUploading(true);
     setServerError("");
-    try {
-      const uploadedUrls = [];
-      for (const file of files) {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("upload_preset", uploadPreset);
-
-        const res = await axios.post(
-          `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-          formData
-        );
-        if (res.data?.secure_url) {
-          uploadedUrls.push(res.data.secure_url);
-        }
-      }
-      setImages((prev) => [...prev, ...uploadedUrls]);
-    } catch (err) {
-      console.error(err);
-      setServerError("Image upload to Cloudinary failed. Check your preset settings.");
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
-
-  const handleAddImageUrl = () => {
-    const url = imageUrlInput.trim();
-    if (!url) return;
-    setImages((prev) => [...prev, url]);
-    setImageUrlInput("");
+    setImages((prev) =>
+      [
+        ...prev,
+        ...files.map((file, index) => ({
+          key: `local-${Date.now()}-${index}-${file.name}`,
+          url: URL.createObjectURL(file),
+          publicId: "",
+          file,
+        })),
+      ].slice(0, MAX_IMAGES)
+    );
+    e.target.value = "";
   };
 
   const handleRemoveImage = (index) => {
@@ -195,7 +173,6 @@ export default function ProductModal({
   };
 
   const onSubmit = async (data) => {
-    setSubmitting(true);
     setServerError("");
 
     const token =
@@ -204,43 +181,62 @@ export default function ProductModal({
       localStorage.getItem("accessToken") ||
       "";
 
-    const payload = {
-      name: data.name,
-      title: data.name,
-      shortDescription: data.shortDescription,
-      description: data.description,
-      price: Number(data.price),
-      discountPrice: Number(data.discountPrice || 0),
-      stock: Number(data.stock),
-      sku: data.sku || "",
-      category: data.category,
-      subcategory: data.subcategory || "",
-      brand: data.brand || "",
-      tags,
-      isFeatured: Boolean(data.isFeatured),
-      featured: Boolean(data.isFeatured),
-      isActive: Boolean(data.isActive),
-      images,
-    };
+    const newFiles = images.filter((image) => image.file).map((image) => image.file);
+
+    if (mode === "add" && newFiles.length === 0) {
+      setServerError("Add at least one product image before creating the product.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("name", data.name);
+    formData.append("shortDescription", data.shortDescription);
+    formData.append("description", data.description);
+    formData.append("price", String(Number(data.price)));
+    formData.append("discountPrice", String(Number(data.discountPrice || 0)));
+    formData.append("stock", String(Number(data.stock)));
+    if (data.sku) formData.append("sku", data.sku);
+    formData.append("category", data.category);
+    if (data.subcategory) formData.append("subcategory", data.subcategory);
+    if (data.brand) formData.append("brand", data.brand);
+    tags.forEach((tag, index) => formData.append(`tags[${index}]`, tag));
+    formData.append("featured", String(Boolean(data.isFeatured)));
+    formData.append("isActive", String(Boolean(data.isActive)));
+    newFiles.forEach((file) => formData.append("images", file));
 
     const config = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     };
 
+    setSubmitting(true);
     try {
       if (mode === "add") {
-        await axios.post(API_URL, payload, config);
+        await axios.post(API_URL, formData, config);
       } else {
         const id = product?._id || product?.id;
-        await axios.put(`${API_URL}/update/${id}`, payload, config);
+        const keptPublicIds = images
+          .filter((image) => image.publicId)
+          .map((image) => image.publicId);
+        const removedImages = (Array.isArray(product?.images) ? product.images : [])
+          .map((img) => (typeof img === "string" ? "" : img?.public_id || ""))
+          .filter((publicId) => publicId && !keptPublicIds.includes(publicId));
+
+        if (removedImages.length > 0) {
+          formData.append("deletedImages", JSON.stringify(removedImages));
+        }
+
+        await axios.patch(`${API_URL}/update/${id}`, formData, config);
       }
       if (onSuccess) onSuccess();
       else if (onBack) onBack();
     } catch (err) {
       console.error(err);
+      const apiErrors = err.response?.data?.errors;
       setServerError(
-        err.response?.data?.message ||
-          "Request failed. Make sure you are signed in as Admin and all fields match the API."
+        Array.isArray(apiErrors) && apiErrors.length > 0
+          ? apiErrors.join(", ")
+          : err.response?.data?.message ||
+              "Request failed. Make sure you are signed in as Admin and all fields match the API."
       );
     } finally {
       setSubmitting(false);
@@ -248,7 +244,7 @@ export default function ProductModal({
   };
 
   if (isView && product) {
-    const viewImages = images.length > 0 ? images : [FALLBACK_IMG];
+    const viewImages = images.length > 0 ? images.map((image) => image.url) : [FALLBACK_IMG];
     const title = product.name || product.title || "Untitled Product";
     const stock = Number(product.stock ?? product.quantity ?? 0);
 
@@ -458,14 +454,14 @@ export default function ProductModal({
 
       {images.length > 0 && (
         <div className="grid grid-cols-2 gap-3">
-          {images.map((url, idx) => (
+          {images.map((image, idx) => (
             <div
-              key={idx}
+              key={image.key}
               className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
             >
               <div className="h-28 w-full overflow-hidden">
                 <img
-                  src={url}
+                  src={image.url}
                   alt={`Image ${idx + 1}`}
                   onError={(e) => {
                     e.currentTarget.src = FALLBACK_IMG;
@@ -475,7 +471,7 @@ export default function ProductModal({
               </div>
               <div className="px-3 py-1.5 flex items-center justify-between bg-white dark:bg-slate-900/90">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Image {idx + 1}
+                  {image.file ? "New upload" : `Image ${idx + 1}`}
                 </span>
                 <button
                   type="button"
@@ -497,30 +493,21 @@ export default function ProductModal({
             : "border-slate-300 bg-slate-50/70 hover:border-cyan-400 dark:border-slate-700 dark:bg-slate-900/40 dark:hover:border-cyan-500/60"
         }`}
       >
-        {uploading ? (
-          <Loader2 className="w-7 h-7 animate-spin text-cyan-500" />
-        ) : (
-          <Upload
-            className={`w-7 h-7 ${
-              isEdit ? "text-violet-500 dark:text-violet-400" : "text-cyan-500 dark:text-cyan-400"
-            }`}
-          />
-        )}
+        <Upload
+          className={`w-7 h-7 ${
+            isEdit ? "text-violet-500 dark:text-violet-400" : "text-cyan-500 dark:text-cyan-400"
+          }`}
+        />
         <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">
-          {uploading
-            ? "Uploading to Cloudinary..."
-            : isEdit
-            ? "Add more images"
-            : "Click to upload images"}
+          {isEdit ? "Add more images" : "Click to upload images"}
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          PNG, JPG, WEBP • multiple files supported
+          PNG, JPG, WEBP • up to 5 images
         </p>
         <input
           type="file"
           multiple
           accept="image/*"
-          disabled={uploading}
           onChange={handleFileUpload}
           className="hidden"
         />
@@ -769,7 +756,7 @@ export default function ProductModal({
               </button>
               <button
                 type="submit"
-                disabled={submitting || uploading}
+                disabled={submitting}
                 className="h-11 px-6 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs font-bold text-slate-950 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -895,7 +882,7 @@ export default function ProductModal({
 
               <button
                 type="submit"
-                disabled={submitting || uploading}
+                disabled={submitting}
                 className={`h-11 px-6 rounded-xl text-xs font-bold flex items-center gap-2 transition disabled:opacity-50 cursor-pointer ${
                   isEdit
                     ? "bg-violet-500 hover:bg-violet-400 text-white shadow-sm shadow-violet-500/20"
@@ -911,4 +898,4 @@ export default function ProductModal({
       </div>
     </div>
   );
-}
+                }
