@@ -9,7 +9,6 @@ import {
   SearchIcon,
   SlidersHorizontal,
   Boxes,
-  DollarSign,
   Tag,
   Pencil,
   Trash2,
@@ -24,6 +23,8 @@ import ProductModal from "../components/admin/ProductModal";
 
 const API_URL = "https://e-commerce-api-3wara.vercel.app/products";
 const FALLBACK_IMG = "https://placehold.co/600x400/0f172a/38bdf8?text=No+Image";
+const PAGE_SIZE = 8;
+const MAX_PAGES = 20;
 
 const initialState = {
   loading: true,
@@ -70,6 +71,10 @@ function ProductCard({ product, onView, onEdit, onQuickEdit, onDelete, isDeletin
   const title = product.name || product.title || "Untitled Product";
   const price = Number(product.price ?? 0);
   const discountPrice = Number(product.discountPrice ?? 0);
+  const hasDiscount = discountPrice > 0 && discountPrice < price;
+  const discountPercent = hasDiscount
+    ? Math.round(((price - discountPrice) / price) * 100)
+    : 0;
   const stock = Number(product.stock ?? product.quantity ?? 0);
   const tags = Array.isArray(product.tags) ? product.tags : [];
 
@@ -184,15 +189,20 @@ function ProductCard({ product, onView, onEdit, onQuickEdit, onDelete, isDeletin
           </p>
         </div>
 
-        <div className="mt-auto flex flex-wrap items-end gap-5">
+        <div className="mt-auto flex flex-wrap items-end gap-4">
           <span className="flex items-center text-5xl font-bold text-slate-950 dark:text-slate-200">
             <CircleDollarSign className="size-11 mr-1" />
-            {price}
+            {hasDiscount ? discountPrice : price}
           </span>
-          {discountPrice > 0 && (
-            <span className="flex items-center text-xl font-semibold text-emerald-600 dark:text-emerald-400">
-              -<DollarSign className="size-5" />
-              {discountPrice} off
+          {hasDiscount && (
+            <span className="flex items-center gap-2 pb-2">
+              <span className="text-xl font-semibold text-slate-400 line-through dark:text-slate-500">
+                ${price}
+              </span>
+              <span className="flex items-center gap-0.5 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+                <Tag className="size-3" />
+                {discountPercent}% off
+              </span>
             </span>
           )}
         </div>
@@ -264,15 +274,28 @@ export default function AdminProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [subcategoryFilter, setSubcategoryFilter] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [page, setPage] = useState(1);
 
   const fetchProducts = async () => {
     dispatch({ type: "FETCH_START" });
     try {
-      const res = await axios.get(API_URL);
-      const list = Array.isArray(res.data)
-        ? res.data
-        : res.data?.products || res.data?.data || [];
-      dispatch({ type: "FETCH_SUCCESS", payload: list });
+      const collected = [];
+      let currentPage = 1;
+      let totalPages = 1;
+
+      do {
+        const res = await axios.get(API_URL, {
+          params: { page: currentPage, limit: 100 },
+        });
+        const list = Array.isArray(res.data)
+          ? res.data
+          : res.data?.products || res.data?.data || [];
+        collected.push(...list);
+        totalPages = Number(res.data?.totalPages || 1);
+        currentPage += 1;
+      } while (currentPage <= totalPages && currentPage <= MAX_PAGES);
+
+      dispatch({ type: "FETCH_SUCCESS", payload: collected });
     } catch (err) {
       console.error(err);
       dispatch({
@@ -285,6 +308,10 @@ export default function AdminProductsPage() {
   useEffect(() => {
     fetchProducts();
   }, []);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, categoryFilter, subcategoryFilter]);
 
   const handleDelete = async (product) => {
     const id = product._id || product.id;
@@ -341,6 +368,18 @@ export default function AdminProductsPage() {
 
     return matchesSearch && matchesCat && matchesSub;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const visibleProducts = filteredProducts.slice(pageStart, pageStart + PAGE_SIZE);
+  const rangeStart = filteredProducts.length === 0 ? 0 : pageStart + 1;
+  const rangeEnd = Math.min(pageStart + PAGE_SIZE, filteredProducts.length);
+
+  const goToPage = (nextPage) => {
+    setPage(Math.min(Math.max(nextPage, 1), totalPages));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   if (pageMode === "add" || pageMode === "edit" || pageMode === "view") {
     return (
@@ -593,8 +632,9 @@ export default function AdminProductsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {filteredProducts.map((product) => {
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {visibleProducts.map((product) => {
               const id = product._id || product.id;
               return (
                 <ProductCard
@@ -616,7 +656,49 @@ export default function AdminProductsPage() {
                   onDelete={handleDelete}
                 />
               );
-            })}
+              })}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-[#0d1629]">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Showing {rangeStart}-{rangeEnd} of {filteredProducts.length} products
+              </p>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-cyan-300 hover:text-cyan-600 disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-cyan-500/40 dark:hover:text-cyan-300 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    onClick={() => goToPage(pageNumber)}
+                    className={`flex size-9 items-center justify-center rounded-xl border text-xs font-bold transition cursor-pointer ${
+                      pageNumber === currentPage
+                        ? "border-cyan-400 bg-cyan-500 text-white dark:border-cyan-500/60 dark:bg-cyan-500/20 dark:text-cyan-300"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-cyan-300 hover:text-cyan-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-cyan-500/40 dark:hover:text-cyan-300"
+                    }`}
+                  >
+                    {pageNumber}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-cyan-300 hover:text-cyan-600 disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-cyan-500/40 dark:hover:text-cyan-300 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
