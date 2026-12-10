@@ -898,5 +898,4 @@ export default function ProductModal({
       </div>
     </div>
   );
-                }
 }
