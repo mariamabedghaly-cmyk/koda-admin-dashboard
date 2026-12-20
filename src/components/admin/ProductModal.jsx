@@ -211,7 +211,7 @@ export default function ProductModal({
     formData.append("category", data.category);
     if (data.subcategory) formData.append("subcategory", data.subcategory);
     if (data.brand) formData.append("brand", data.brand);
-    formData.append("tags", JSON.stringify(tags));
+    tags.forEach((tag, index) => formData.append(`tags[${index}]`, tag));
     formData.append("featured", String(Boolean(data.isFeatured)));
     formData.append("isActive", String(Boolean(data.isActive)));
     newFiles.forEach((file) => formData.append("images", file));
