@@ -19,11 +19,23 @@ import {
 const API_URL = "https://e-commerce-api-3wara.vercel.app/products";
 const FALLBACK_IMG = "https://placehold.co/600x400/0f172a/38bdf8?text=No+Image";
 const MAX_IMAGES = 5;
+const CATEGORY_SUGGESTIONS = [
+  "electronics",
+  "phones",
+  "fashion",
+  "home",
+  "beauty",
+  "sports",
+];
 
 const productSchema = z.object({
-  name: z.string().trim().min(2, "Product name is required (min 2 chars)"),
-  shortDescription: z.string().trim().min(5, "Short description must be at least 5 characters"),
-  description: z.string().trim().min(10, "Description must be at least 10 characters"),
+  name: z.string().trim().min(3, "Product name must be at least 3 characters"),
+  shortDescription: z
+    .string()
+    .trim()
+    .min(10, "Short description must be at least 10 characters")
+    .max(500, "Short description cannot be longer than 500 characters"),
+  description: z.string().trim().min(20, "Description must be at least 20 characters"),
   price: z.coerce.number().min(0.01, "Price must be greater than 0"),
   discountPrice: z.coerce.number().min(0, "Discount cannot be negative").optional(),
   stock: z.coerce.number().int().min(0, "Stock must be 0 or more"),
@@ -199,7 +211,7 @@ export default function ProductModal({
     formData.append("category", data.category);
     if (data.subcategory) formData.append("subcategory", data.subcategory);
     if (data.brand) formData.append("brand", data.brand);
-    tags.forEach((tag, index) => formData.append(`tags[${index}]`, tag));
+    formData.append("tags", JSON.stringify(tags));
     formData.append("featured", String(Boolean(data.isFeatured)));
     formData.append("isActive", String(Boolean(data.isActive)));
     newFiles.forEach((file) => formData.append("images", file));
@@ -609,14 +621,18 @@ export default function ProductModal({
           <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
             Category
           </label>
-          <select {...register("category")} className={`${inputClass} dark:scheme-dark cursor-pointer`}>
-            <option value="electronics">electronics</option>
-            <option value="phones">phones</option>
-            <option value="fashion">fashion</option>
-            <option value="home">home</option>
-            <option value="beauty">beauty</option>
-            <option value="sports">sports</option>
-          </select>
+          <input
+            type="text"
+            list="product-categories"
+            placeholder="e.g. electronics"
+            {...register("category")}
+            className={inputClass}
+          />
+          <datalist id="product-categories">
+            {CATEGORY_SUGGESTIONS.map((category) => (
+              <option key={category} value={category} />
+            ))}
+          </datalist>
           {errors.category && <p className="text-xs text-rose-500">{errors.category.message}</p>}
         </div>
 
