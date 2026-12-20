@@ -128,7 +128,7 @@ export default function UpdateUserModal({
                 Avatar
               </label>
               <input
-                type="url"
+                type="text"
                 name="avatar"
                 defaultValue={userData?.avatar}
                 id="avatar"

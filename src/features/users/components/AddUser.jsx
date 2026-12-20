@@ -24,14 +24,22 @@ export default function AddUser({ setIsopen, refetchUsers }) {
   });
 
   const onSubmit = async (values) => {
-    const response = await addNewUser(values);
-    if (response?.data.success) {
-      reset();
-      toast.success(response?.data?.message);
-      setIsopen(false);
-      await refetchUsers();
-    } else {
-      toast.error(response?.data?.message || "Failed to add user");
+    try {
+      const response = await addNewUser(values);
+
+      if (response?.data?.success) {
+        reset();
+        toast.success(response?.data?.message);
+        setIsopen(false);
+        await refetchUsers();
+      } else {
+        toast.error(response?.data?.message || "Failed to add user");
+      }
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.message ||
+          "Could not create this user. Check the details and your permissions."
+      );
     }
   };
   return (

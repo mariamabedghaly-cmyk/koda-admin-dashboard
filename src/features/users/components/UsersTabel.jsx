@@ -49,9 +49,9 @@ export default function UsersTabel({
       confirmButtonText: "Yes, delete it!",
     }).then(async (result) => {
       if (result.isConfirmed) {
-        const response = await deleteUser(id);
         try {
           setLoadingDeletedId(id);
+          const response = await deleteUser(id);
           if (response?.data.success) {
             Swal.fire({
               title: "Deleted!",
@@ -63,7 +63,9 @@ export default function UsersTabel({
             await refetchUsers();
           }
         } catch (error) {
-          toast.error(error.response.data.message);
+          toast.error(
+            error?.response?.data?.message || "Could not delete this user"
+          );
         } finally {
           setLoadingDeletedId(null);
         }

@@ -341,6 +341,10 @@ export default function AdminProductsPage() {
     }
   };
 
+  const categories = [
+    ...new Set(state.products.map((product) => product.category).filter(Boolean)),
+  ];
+
   const totalCount = state.products.length;
   const featuredCount = state.products.filter(
     (p) => p.isFeatured || p.featured
@@ -534,12 +538,11 @@ export default function AdminProductsPage() {
                       className="dark:bg-slate-800 dark:scheme-dark w-full h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 dark:border-slate-700 dark:text-white dark:focus:border-cyan-500/60 dark:focus:ring-cyan-500/10 cursor-pointer"
                     >
                       <option value="">All Categories</option>
-                      <option value="electronics">Electronics</option>
-                      <option value="phones">Phones</option>
-                      <option value="fashion">Fashion</option>
-                      <option value="home">Home</option>
-                      <option value="beauty">Beauty</option>
-                      <option value="sports">Sports</option>
+                      {categories.map((category) => (
+                        <option key={category} value={category.toLowerCase()}>
+                          {category}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>

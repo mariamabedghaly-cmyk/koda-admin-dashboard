@@ -1,13 +1,19 @@
 import axios from "axios";
 
-export const token = localStorage.getItem("token") || null;
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "https://e-commerce-api-3wara.vercel.app";
+
+export function authHeaders() {
+  const token = localStorage.getItem("token");
+
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export default async function getAllUsers() {
   const { data } = await axios.request({
-    url: "https://e-commerce-api-3wara.vercel.app/users/all",
+    url: `${API_BASE_URL}/users/all`,
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: authHeaders(),
   });
   return data;
 }

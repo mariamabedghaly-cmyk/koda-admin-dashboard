@@ -1,14 +1,15 @@
 import axios from "axios";
-import { token } from "./getUsers";
+import { authHeaders } from "./getUsers";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "https://e-commerce-api-3wara.vercel.app";
 
 export default async function addNewUser(values) {
   const request = await axios.request({
     method: "POST",
-    url: "https://e-commerce-api-3wara.vercel.app/users/add",
+    url: `${API_BASE_URL}/users/add`,
     data: values,
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: authHeaders(),
   });
 
   return request;

@@ -1,13 +1,14 @@
 import axios from "axios";
-import { token } from "./getUsers";
+import { authHeaders } from "./getUsers";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "https://e-commerce-api-3wara.vercel.app";
 
 export default async function deleteUser(id) {
-  const requset = await axios.request({
+  const request = await axios.request({
     method: "DELETE",
-    url: `https://e-commerce-api-3wara.vercel.app/users/${id}`,
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    url: `${API_BASE_URL}/users/${id}`,
+    headers: authHeaders(),
   });
-  return requset;
+  return request;
 }
